@@ -32,6 +32,7 @@ def parse_args(argv=None):
     parser.add_argument("--weights", type=Path, default=Path("models/food_classifier.pth"))
     parser.add_argument("--out", type=Path, default=Path("models/eval_report.json"))
     parser.add_argument("--warmup", type=int, default=3, help="Unmeasured CPU passes (default: 3)")
+    parser.add_argument("--strict", action="store_true", help="Exit with status 1 if an acceptance threshold fails")
     args = parser.parse_args(argv)
     if args.warmup < 0:
         parser.error("--warmup must be zero or greater")
@@ -117,7 +118,8 @@ def main(argv=None):
     with args.out.open("w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps({k: v for k, v in report.items() if k not in {"per_class_top1", "per_class_counts"}}, ensure_ascii=False, indent=2))
+    return int(args.strict and not all(report["acceptance"].values()))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
