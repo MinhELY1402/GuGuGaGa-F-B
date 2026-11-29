@@ -61,7 +61,7 @@ def main(argv=None):
 
     top1 = top3 = 0
     latencies = []
-    per_class = {c: [0, 0] for c in dataset.classes}  # [đúng, tổng]
+    per_class = {c: {"images": 0, "top1_correct": 0, "top3_correct": 0} for c in dataset.classes}
     with torch.inference_mode():
         for index, (img, label) in enumerate(dataset):
             batch = img.unsqueeze(0)
@@ -73,12 +73,13 @@ def main(argv=None):
             latencies.append((time.perf_counter() - start) * 1000)
             top = logits.topk(3, dim=1).indices[0].tolist()
             cls = dataset.classes[label]
-            per_class[cls][1] += 1
+            per_class[cls]["images"] += 1
             if top[0] == label:
                 top1 += 1
-                per_class[cls][0] += 1
+                per_class[cls]["top1_correct"] += 1
             if label in top:
                 top3 += 1
+                per_class[cls]["top3_correct"] += 1
 
     n = len(dataset)
     latencies.sort()
@@ -100,7 +101,11 @@ def main(argv=None):
             "mean": round(sum(latencies) / n, 1),
             "p95": round(latency_p95, 1),
         },
-        "per_class_top1": {c: round(ok / tot, 4) if tot else None for c, (ok, tot) in per_class.items()},
+        "per_class_top1": {
+            name: round(stats["top1_correct"] / stats["images"], 4)
+            for name, stats in per_class.items()
+        },
+        "per_class_counts": per_class,
         "acceptance": {
             "top1_ge_80": top1 / n >= 0.80,
             "top3_ge_92": top3 / n >= 0.92,
@@ -111,7 +116,7 @@ def main(argv=None):
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
-    print(json.dumps({k: v for k, v in report.items() if k != "per_class_top1"}, ensure_ascii=False, indent=2))
+    print(json.dumps({k: v for k, v in report.items() if k not in {"per_class_top1", "per_class_counts"}}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
