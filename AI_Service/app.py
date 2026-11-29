@@ -99,6 +99,10 @@ def init_models():
         except Exception as e:
             print(f"[!] Error loading custom model: {e}")
             
+    if os.environ.get("AI_ALLOW_IMAGENET_FALLBACK") == "0":
+        app.logger.info("ImageNet fallback disabled")
+        return
+
     # 2. Load Fallback ImageNet Model
     print("[*] Loading Fallback ImageNet model...")
     try:
