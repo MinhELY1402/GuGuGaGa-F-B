@@ -22,6 +22,7 @@ import torch
 from torchvision import datasets
 
 from food_labels import require_food_labels
+from report_io import write_json
 from model_pipeline import inference_transform, load_food_classifier
 
 
@@ -114,9 +115,7 @@ def main(argv=None):
             "latency_p95_le_500ms": latency_p95 <= 500,
         },
     }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", encoding="utf-8") as f:
-        json.dump(report, f, ensure_ascii=False, indent=2)
+    write_json(args.out, report)
     print(json.dumps({k: v for k, v in report.items() if k not in {"per_class_top1", "per_class_counts"}}, ensure_ascii=False, indent=2))
     return int(args.strict and not all(report["acceptance"].values()))
 
