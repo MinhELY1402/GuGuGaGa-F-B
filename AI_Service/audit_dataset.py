@@ -15,15 +15,27 @@ SPLITS = ("train", "val", "test")
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".ppm", ".bmp", ".pgm", ".tif", ".tiff", ".webp"}
 
 
-def image_paths(directory):
-    for folder, folders, files in os.walk(directory):
+def image_paths(directory, root, issues):
+    def report_walk_error(error):
+        path = Path(error.filename).relative_to(root).as_posix()
+        issues.append({"type": "unreadable_directory", "path": path})
+
+    for folder, folders, files in os.walk(directory, onerror=report_walk_error):
         base = Path(folder)
         folders.sort()
+        for name in folders[:]:
+            path = base / name
+            if path.is_symlink():
+                issues.append({"type": "symlink", "path": path.relative_to(root).as_posix()})
+                folders.remove(name)
         for name in sorted(files):
             path = base / name
-            if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
+            if path.suffix.lower() not in IMAGE_EXTENSIONS:
+                continue
+            if path.is_symlink():
+                issues.append({"type": "symlink", "path": path.relative_to(root).as_posix()})
+            elif path.is_file():
                 yield path
-
 
 
 def file_digest(path):
@@ -38,18 +50,31 @@ def audit_dataset(root, splits=SPLITS):
         directory = root / split
         counts = {}
         report["splits"][split] = {"images_per_class": counts}
+        if directory.is_symlink():
+            report["issues"].append({"type": "symlink", "path": split})
+            continue
         if not directory.is_dir():
             report["issues"].append({"type": "missing_split", "path": split})
             continue
 
-        found = {path.name for path in directory.iterdir() if path.is_dir()}
+        try:
+            entries = sorted(directory.iterdir())
+        except OSError:
+            report["issues"].append({"type": "unreadable_directory", "path": split})
+            continue
+        found = set()
+        for path in entries:
+            if path.is_symlink():
+                report["issues"].append({"type": "symlink", "path": f"{split}/{path.name}"})
+            elif path.is_dir():
+                found.add(path.name)
         for label in sorted(set(CLASSES) - found):
             report["issues"].append({"type": "missing_class", "path": f"{split}/{label}"})
         for label in sorted(found - set(CLASSES)):
             report["issues"].append({"type": "unexpected_class", "path": f"{split}/{label}"})
         for label in sorted(found):
             counts[label] = 0
-            for path in image_paths(directory / label):
+            for path in image_paths(directory / label, root, report["issues"]):
                 counts[label] += 1
                 relative = path.relative_to(root).as_posix()
                 try:
