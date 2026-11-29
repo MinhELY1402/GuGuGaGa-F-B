@@ -7,41 +7,10 @@ from torchvision.models import mobilenet_v2, MobileNet_V2_Weights
 from PIL import Image
 from flask import Flask, request, jsonify
 
+from food_labels import CLASSES
+
 app = Flask(__name__)
 
-# 30 Vietnamese food classes — must match training folder order (alphabetical)
-CLASSES = [
-    "Banh beo",
-    "Banh bot loc",
-    "Banh can",
-    "Banh canh",
-    "Banh chung",
-    "Banh cuon",
-    "Banh duc",
-    "Banh gio",
-    "Banh khot",
-    "Banh mi",
-    "Banh pia",
-    "Banh tet",
-    "Banh trang nuong",
-    "Banh xeo",
-    "Bun bo Hue",
-    "Bun dau mam tom",
-    "Bun mam",
-    "Bun rieu",
-    "Bun thit nuong",
-    "Ca kho to",
-    "Canh chua",
-    "Cao lau",
-    "Chao long",
-    "Com tam",
-    "Goi cuon",
-    "Hu tieu",
-    "Mi quang",
-    "Nem chua",
-    "Pho",
-    "Xoi xeo",
-]
 
 DISPLAY_NAMES = {
     "Banh beo": "Bánh Bèo",

@@ -19,6 +19,8 @@ import torch.nn as nn
 from torchvision import datasets, transforms
 from torchvision.models import mobilenet_v2
 
+from food_labels import require_food_labels
+
 
 def build_model(num_classes, weights_path, device):
     model = mobilenet_v2()
@@ -43,6 +45,7 @@ def main():
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
     ])
     dataset = datasets.ImageFolder(os.path.join(args.data_dir, args.split), tfm)
+    require_food_labels(dataset.classes, args.split)
     model = build_model(len(dataset.classes), args.weights, device)
 
     top1 = top3 = 0
