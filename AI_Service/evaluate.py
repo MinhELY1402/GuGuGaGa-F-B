@@ -15,16 +15,14 @@ import time
 from datetime import datetime, timezone
 
 import torch
-import torch.nn as nn
 from torchvision import datasets, transforms
-from torchvision.models import mobilenet_v2
 
 from food_labels import require_food_labels
+from model_pipeline import build_food_classifier
 
 
-def build_model(num_classes, weights_path, device):
-    model = mobilenet_v2()
-    model.classifier = nn.Sequential(nn.Dropout(p=0.3), nn.Linear(1280, num_classes))
+def build_model(weights_path, device):
+    model = build_food_classifier()
     model.load_state_dict(torch.load(weights_path, map_location=device))
     return model.to(device).eval()
 
@@ -46,7 +44,7 @@ def main():
     ])
     dataset = datasets.ImageFolder(os.path.join(args.data_dir, args.split), tfm)
     require_food_labels(dataset.classes, args.split)
-    model = build_model(len(dataset.classes), args.weights, device)
+    model = build_model(args.weights, device)
 
     top1 = top3 = 0
     latencies = []
