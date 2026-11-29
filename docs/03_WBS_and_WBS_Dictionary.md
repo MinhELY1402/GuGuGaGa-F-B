@@ -96,3 +96,7 @@
   - Top-1 Accuracy trên tập kiểm thử đạt $\ge 80\%$, Top-3 đạt $\ge 92\%$.
   - Tốc độ xử lý inference $\le 500$ms trên CPU thông thường.
   - Trả về JSON đúng cấu trúc `{ success: true, class_name: string, confidence: float }`.
+
+## 3. PHỤ LỤC KIỂM CHỨNG AI
+
+Các tác vụ cấp 4, điều kiện chạy kiểm thử và yêu cầu bằng chứng của các gói `1.6.1`–`1.6.3` và `1.7.1` được theo dõi trong [Bổ sung WBS — Kiểm chứng bộ phân loại món ăn](10_WBS_AI_Verification.md).
