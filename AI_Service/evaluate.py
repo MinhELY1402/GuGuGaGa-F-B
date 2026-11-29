@@ -41,6 +41,10 @@ def parse_args(argv=None):
         parser.error(f"Dataset split not found: {args.data_dir / args.split}")
     if not args.weights.is_file():
         parser.error(f"Checkpoint not found: {args.weights}")
+    if args.out.resolve() == args.weights.resolve() or (
+        args.out.exists() and args.out.samefile(args.weights)
+    ):
+        parser.error("--out cannot point to the checkpoint")
     return args
 
 
@@ -90,7 +94,8 @@ def main(argv=None):
             "latency_p95_le_500ms": latencies[int(0.95 * (n - 1))] <= 500,
         },
     }
-    with open(args.out, "w", encoding="utf-8") as f:
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open("w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps({k: v for k, v in report.items() if k != "per_class_top1"}, ensure_ascii=False, indent=2))
 
