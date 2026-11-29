@@ -12,6 +12,17 @@ python audit_dataset.py --data-dir dataset --out models/audit_report.json
 
 Audit báo lớp thiếu, lớp thừa, lớp rỗng, ảnh không đọc được, đường dẫn liên kết và ảnh giống hệt nhau giữa các tập. Phép so sánh SHA-256 tìm các bản sao có byte giống nhau. Ảnh đã đổi kích cỡ, nén lại hoặc cắt có thể cần kiểm tra bổ sung. Lệnh trả mã 1 nếu có lỗi. Dùng `--splits train val` khi chỉ muốn kiểm tra hai tập dùng để huấn luyện.
 
+## Đọc kết quả kiểm tra dữ liệu
+
+Báo cáo JSON có trường `splits` chứa số ảnh của từng lớp và mảng `issues` chứa các vấn đề tìm được. Mỗi mục có `type` và đường dẫn tương đối so với thư mục dataset:
+
+- `missing_split`, `missing_class`, `unexpected_class` hoặc `empty_class`: kiểm tra lại cấu trúc thư mục và tên lớp theo `food_labels.py`.
+- `unreadable_image` hoặc `unreadable_directory`: kiểm tra tệp, định dạng và quyền truy cập.
+- `cross_split_duplicate`: trường `matches` chỉ ảnh có cùng nội dung trong tập khác. Kiểm tra và phân chia lại dữ liệu trước khi đánh giá.
+- `symlink`: audit không theo liên kết để tránh bỏ sót hoặc lặp dữ liệu. Kiểm tra và thay bằng cấu trúc thư mục thật.
+
+Chạy lại audit sau khi sửa; báo cáo có `issues: []` nghĩa là không phát hiện các vấn đề thuộc phạm vi kiểm tra này.
+
 ## Đo chất lượng của checkpoint
 
 ```bash
