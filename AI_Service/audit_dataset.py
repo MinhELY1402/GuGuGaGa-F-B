@@ -1,6 +1,7 @@
 """Check Vietnamese food ImageFolder splits without loading a model."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,8 +25,15 @@ def image_paths(directory):
                 yield path
 
 
+
+def file_digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def audit_dataset(root, splits=SPLITS):
     report = {"splits": {}, "issues": []}
+    first_by_hash = {}
     for split in splits:
         directory = root / split
         counts = {}
@@ -43,12 +51,20 @@ def audit_dataset(root, splits=SPLITS):
             counts[label] = 0
             for path in image_paths(directory / label):
                 counts[label] += 1
+                relative = path.relative_to(root).as_posix()
                 try:
+                    digest = file_digest(path)
                     with Image.open(path) as image:
                         image.load()
                 except (OSError, ValueError, Image.DecompressionBombError):
                     report["issues"].append({
-                        "type": "unreadable_image", "path": path.relative_to(root).as_posix(),
+                        "type": "unreadable_image", "path": relative,
+                    })
+                    continue
+                first_split, first_path = first_by_hash.setdefault(digest, (split, relative))
+                if first_split != split:
+                    report["issues"].append({
+                        "type": "cross_split_duplicate", "path": relative, "matches": first_path,
                     })
             if not counts[label]:
                 report["issues"].append({"type": "empty_class", "path": f"{split}/{label}"})
