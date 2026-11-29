@@ -37,13 +37,34 @@ Phạm vi gồm hai ứng dụng Flutter, Admin Web, Backend API và AI Service.
 
 ## Kiến trúc
 
+```mermaid
+flowchart TD
+    customer["Customer App · Flutter"]
+    shipper["Shipper App · Flutter"]
+    admin["Admin Web · React"]
+    backend["Backend API · Express"]
+    firestore["Firestore / Firestore Emulator"]
+    cloudinary["Cloudinary"]
+    vietqr["VietQR"]
+    casso["Casso"]
+    gemini["Gemini API"]
+    ai["AI Service · Flask và PyTorch"]
+    routing["Mapbox / OSRM"]
+
+    customer -->|"/api, /api/user, /api/ai"| backend
+    shipper -->|"/api/shipper"| backend
+    admin -->|"/api/admin"| backend
+    customer -->|"Tải ảnh QR chuyển khoản"| vietqr
+    shipper -->|"Tìm đường giao"| routing
+    backend -->|"Đọc và ghi dữ liệu"| firestore
+    backend -->|"Tải ảnh sản phẩm và combo"| cloudinary
+    casso -->|"Webhook giao dịch"| backend
+    backend -->|"Tra cứu giao dịch"| casso
+    backend -->|"Chat, OCR biên lai, nhận diện ảnh dự phòng"| gemini
+    backend -->|"POST /predict khi cấu hình AI_SERVICE_URL"| ai
 ```
- Flutter Customer App ─┐                       ┌─ Firebase Firestore
- Flutter Shipper App  ─┼─► Backend (Express) ──┼─ Cloudinary (ảnh)
- Admin Web (React)    ─┘        │              ├─ Casso / VietQR (thanh toán)
-                                │              └─ Gemini API (chatbot, OCR)
-                                └─► AI Service (Flask + PyTorch MobileNetV2)
-```
+
+Backend gắn các nhóm route trong [ứng dụng Express](Backend/src/app.js). Luồng nhận diện món thử gọi Flask khi đã cấu hình `AI_SERVICE_URL` và dùng Gemini Vision khi chưa cấu hình hoặc khi Flask không trả kết quả hợp lệ. [Bộ xử lý AI](Backend/src/controllers/ai.controller.js)
 
 | Thư mục | Thành phần | Công nghệ |
 |---|---|---|
