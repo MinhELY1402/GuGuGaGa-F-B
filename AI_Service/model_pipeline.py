@@ -1,5 +1,6 @@
 """Shared MobileNetV2 architecture and inference preprocessing."""
 
+import torch
 from torch import nn
 from torchvision import transforms
 from torchvision.models import mobilenet_v2
@@ -24,3 +25,11 @@ def inference_transform():
         transforms.ToTensor(),
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
     ])
+
+
+
+def load_food_classifier(checkpoint, device):
+    model = build_food_classifier()
+    state_dict = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    model.load_state_dict(state_dict)
+    return model.to(device).eval()
