@@ -7,6 +7,8 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
+from food_labels import require_food_labels
+
 
 class EarlyStopping:
     def __init__(self, patience=5, min_delta=0.0):
@@ -59,6 +61,9 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
     image_datasets = {x: datasets.ImageFolder(os.path.join(data_dir, x), data_transforms[x])
                       for x in ['train', 'val']}
     
+    for split, dataset in image_datasets.items():
+        require_food_labels(dataset.classes, split)
+
     dataloaders = {x: DataLoader(image_datasets[x], batch_size=batch_size, shuffle=True, num_workers=0)
                    for x in ['train', 'val']}
     

@@ -32,3 +32,20 @@ CLASSES = (
     "Pho",
     "Xoi xeo",
 )
+
+
+def require_food_labels(labels, split):
+    """Reject datasets whose ImageFolder indices differ from the classifier."""
+    labels = tuple(labels)
+    if labels == CLASSES:
+        return
+    missing = sorted(set(CLASSES) - set(labels))
+    unexpected = sorted(set(labels) - set(CLASSES))
+    details = []
+    if missing:
+        details.append("missing: " + ", ".join(missing))
+    if unexpected:
+        details.append("unexpected: " + ", ".join(unexpected))
+    if not details:
+        details.append("labels are not in classifier order")
+    raise ValueError(f"{split}: " + "; ".join(details))
