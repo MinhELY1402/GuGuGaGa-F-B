@@ -10,12 +10,12 @@ Kết quả được ghi ra models/eval_report.json để đưa vào báo cáo.
 """
 import argparse
 import hashlib
-import platform
 import json
 import os
-from pathlib import Path
+import platform
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import torch
 from torchvision import datasets
@@ -30,7 +30,10 @@ def parse_args(argv=None):
     parser.add_argument("--split", default="test")
     parser.add_argument("--weights", type=Path, default=Path("models/food_classifier.pth"))
     parser.add_argument("--out", type=Path, default=Path("models/eval_report.json"))
+    parser.add_argument("--warmup", type=int, default=3, help="Unmeasured CPU passes (default: 3)")
     args = parser.parse_args(argv)
+    if args.warmup < 0:
+        parser.error("--warmup must be zero or greater")
     if args.split in {"", ".", ".."} or Path(args.split).name != args.split:
         parser.error("--split must be the name of one folder")
     if not (args.data_dir / args.split).is_dir():
@@ -58,10 +61,14 @@ def main(argv=None):
     top1 = top3 = 0
     latencies = []
     per_class = {c: [0, 0] for c in dataset.classes}  # [đúng, tổng]
-    with torch.no_grad():
-        for img, label in dataset:
+    with torch.inference_mode():
+        for index, (img, label) in enumerate(dataset):
+            batch = img.unsqueeze(0)
+            if index == 0:
+                for _ in range(args.warmup):
+                    model(batch)
             start = time.perf_counter()
-            logits = model(img.unsqueeze(0))
+            logits = model(batch)
             latencies.append((time.perf_counter() - start) * 1000)
             top = logits.topk(3, dim=1).indices[0].tolist()
             cls = dataset.classes[label]
@@ -85,6 +92,9 @@ def main(argv=None):
         "top1_accuracy": round(top1 / n, 4),
         "top3_accuracy": round(top3 / n, 4),
         "latency_ms_cpu": {
+            "scope": "model_forward_only",
+            "batch_size": 1,
+            "warmup_passes": args.warmup,
             "mean": round(sum(latencies) / n, 1),
             "p95": round(latencies[int(0.95 * (n - 1))], 1),
         },
