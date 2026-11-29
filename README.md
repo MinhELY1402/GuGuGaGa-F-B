@@ -10,7 +10,7 @@
 - [Bản chạy thử (APK)](#bản-chạy-thử-apk)
 - [Kiểm thử và CI](#kiểm-thử-và-ci)
 - [Quy trình làm việc](#quy-trình-làm-việc)
-- [Tài liệu quản trị dự án](#tài-liệu-quản-trị-dự-án)
+- [Tài liệu dự án](#tài-liệu-dự-án)
 - [Chạy server demo với link công khai cố định](#chạy-server-demo-với-link-công-khai-cố-định)
 
 ## Tổng quan
@@ -191,7 +191,7 @@ Khi có trọng số riêng và bộ dữ liệu kiểm thử, chạy `python ev
   systemctl --user stop gugugaga-demo        # tắt (dữ liệu được lưu trước khi tắt)
   ```
 - **URL tunnel đổi mỗi lần bật lại.** Trong app: lần đầu mở sẽ hỏi "Địa chỉ server"; muốn đổi sau đó thì **nhấn giữ chữ "GuGuGaGa"** ở màn hình đăng nhập.
-- **Thanh toán thử nghiệm trong app:** chọn "Thanh toán online" khi đặt hàng. Cổng này là **mô phỏng** (không trừ tiền thật), bật bằng `PAYMENT_SIMULATOR=1` trong `Backend/.env`. Thẻ test: `4111 1111 1111 1111`, hạn `12/30`, CVV `123`, OTP `123456`; thẻ bị từ chối: `4000 0000 0000 0002`. Mọi số thẻ khác bị chặn. Xem CR-02 trong `docs/06`.
+- **Thanh toán thử nghiệm trong app:** chọn "Thanh toán online" khi đặt hàng. Cổng này là **mô phỏng** (không trừ tiền thật), bật bằng `PAYMENT_SIMULATOR=1` trong `Backend/.env`. Thẻ test `4111 1111 1111 1111` dùng hạn `12/30`, CVV `123` và OTP `123456`. Mã thẻ `4000 0000 0000 0002` dùng để thử giao dịch bị từ chối. Mọi số thẻ khác bị chặn. [CR-02, mục 6](docs/06_Scope_Change_Control_Record.md#6-điều-chỉnh-phương-án-ngày-22112026-sau-khi-thử-thực-tế-trên-điện-thoại)
 - **Tài khoản mẫu** (mật khẩu `123456`): khách `0912345671`, tài xế `0911111111`, admin `0900000000`.
 - **Đăng nhập Google (Android)** dùng project Firebase `guga-27d3f`. APK phải được ký bằng khoá có SHA-1 đã thêm vào Firebase (Project settings → app `com.example.GuGuGaGa` → Add fingerprint); build trên máy khác cần thêm SHA-1 của máy đó.
 
@@ -226,26 +226,40 @@ Hồ sơ UAT hiện mới có kịch bản, chưa có kết quả nghiệm thu v
 - Nhánh: `main` (release) ← `develop` (tích hợp) ← `feature/*`, `fix/*`, `docs/*`.
 - Mọi thay đổi vào `develop` qua **Pull Request**, ≥ 1 reviewer khác tác giả, CI xanh.
 - Commit theo Conventional Commits: `feat(...)`, `fix(...)`, `test(...)`, `docs(...)`.
-- Issue dùng mẫu User Story / Bug Report trong `.github/ISSUE_TEMPLATE/`.
+- Khi tạo issue, dùng mẫu phù hợp. [User Story](.github/ISSUE_TEMPLATE/user-story.md) · [Bug Report](.github/ISSUE_TEMPLATE/bug-report.md)
 
-## Tài liệu quản trị dự án
+## Tài liệu dự án
+
+### Tài liệu kỹ thuật
 
 | Tài liệu | Nội dung |
 |---|---|
-| [Project-Charter.md](Project-Charter.md) | Điều lệ dự án |
-| [docs/00_Project_History.md](docs/00_Project_History.md) | Lịch sử dự án (ĐACN1 → repo QTDA) |
-| [docs/01_Final_Technical_Report.md](docs/01_Final_Technical_Report.md) | Báo cáo tổng kết |
-| [docs/02_Project_Management_Plan.md](docs/02_Project_Management_Plan.md) | Kế hoạch quản lý dự án |
-| [WBS_Project_Management.md](WBS_Project_Management.md), [docs/03](docs/03_WBS_and_WBS_Dictionary.md) | WBS, MoSCoW, RACI, PERT/CPM, Gantt |
-| [docs/04](docs/04_Risk_Register_Evolution.md) | Sổ đăng ký rủi ro |
-| [docs/05](docs/05_Sprint_Retrospectives.md) | Biên bản sprint / retro |
-| [docs/06](docs/06_Scope_Change_Control_Record.md) | Kiểm soát thay đổi CR-01 |
-| [docs/07](docs/07_Stakeholder_Acceptance_Signoff.md) | Kịch bản & biên bản UAT |
-| [docs/08](docs/08_Presentation_Slide_Deck.md) | Slide bảo vệ |
-| [docs/GuGuGaGa_Slide_Bao_Ve.pptx](docs/GuGuGaGa_Slide_Bao_Ve.pptx) | Slide bảo vệ (PowerPoint, có ghi chú người nói) |
-| [docs/Major_Assignment_SPM_GuGuGaGa_v2.docx](docs/Major_Assignment_SPM_GuGuGaGa_v2.docx) | Báo cáo Major Assignment theo mẫu VKU |
-| [docs/09](docs/09_Evidence_Package_Checklist.md) | Gói bằng chứng kiểm toán (Evidence Package Checklist) |
-| [docs/word/](docs/word/) | Bản Word của các tài liệu trên. Xuất lại: `bash tools/md2docx/export-all.sh` |
+| [Đặc tả hệ thống](SPEC.md) | Cấu trúc hệ thống, chức năng và quy ước kỹ thuật. Phiên bản công cụ và lệnh chạy hiện hành ở phần [Chạy local](#chạy-local). |
+| [Báo cáo kỹ thuật tổng kết](docs/01_Final_Technical_Report.md) | Kiến trúc, tiến độ, chất lượng, kiểm thử và tiêu chí nghiệm thu. |
+| [Các luồng giao diện Customer App](chuc_nang_giao_dien.md) | Mã tham khảo cho nhận diện món, chatbot và thanh toán VietQR/Casso. |
+| [Thông số AI trong mã nguồn](vi_tri_thong_so_ai.md) | Vị trí cấu hình huấn luyện, suy luận và ngưỡng tin cậy. |
+| [Trọng số mô hình AI](AI_Service/models/README.md) | Định dạng trọng số MobileNetV2 và cách nạp mô hình. |
+| [Script Cloudflare Quick Tunnel](scripts/serve-demo.sh) · [Script Tailscale Funnel](scripts/install-demo-services.sh) | Hai cách chạy server demo với Firestore Emulator. |
+
+### Hồ sơ quản trị và nghiệm thu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [Điều lệ dự án](Project-Charter.md) · [Lịch sử dự án](docs/00_Project_History.md) | Mục tiêu, phạm vi, tổ chức nhóm và quá trình chuyển từ ĐACN1 sang repo QTDA. |
+| [Kế hoạch quản lý dự án](docs/02_Project_Management_Plan.md) | Kế hoạch phạm vi, tiến độ, chất lượng và phối hợp. |
+| [WBS và kế hoạch công việc](WBS_Project_Management.md) · [Từ điển WBS](docs/03_WBS_and_WBS_Dictionary.md) | Phân rã công việc, MoSCoW, RACI, PERT/CPM và Gantt. |
+| [Sổ đăng ký rủi ro](docs/04_Risk_Register_Evolution.md) · [Biên bản sprint](docs/05_Sprint_Retrospectives.md) | Rủi ro, cách xử lý và nội dung họp rút kinh nghiệm. |
+| [Hồ sơ kiểm soát thay đổi](docs/06_Scope_Change_Control_Record.md) | CR-01 về dự phòng đối soát, CR-02 về thanh toán và CR-03 về luồng đơn, điều phối tài xế. |
+| [Hồ sơ UAT](docs/07_Stakeholder_Acceptance_Signoff.md) · [Danh mục bằng chứng](docs/09_Evidence_Package_Checklist.md) | Kịch bản nghiệm thu, trạng thái bằng chứng và mục cần bổ sung. |
+
+### Bản nộp và tài liệu bảo vệ
+
+| Tài liệu | Nội dung |
+|---|---|
+| [Major Assignment (Word)](docs/Major_Assignment_SPM_GuGuGaGa_v2.docx) | Báo cáo theo mẫu VKU. |
+| [Báo cáo tổng kết QTDA (Word)](docs/Bao_cao_tong_ket_QTDA_GuGuGaGa.docx) | Bản báo cáo tổng kết riêng ở thư mục `docs/`. |
+| [Dàn ý slide](docs/08_Presentation_Slide_Deck.md) · [Slide bảo vệ (PowerPoint)](docs/GuGuGaGa_Slide_Bao_Ve.pptx) | Nội dung thuyết trình và bản PowerPoint có ghi chú người nói. |
+| [Các bản Word xuất từ Markdown](docs/word/) · [Script xuất Word](tools/md2docx/export-all.sh) | Chạy `bash tools/md2docx/export-all.sh` từ thư mục gốc để xuất lại. |
 
 ## Chạy server demo với link công khai cố định
 
