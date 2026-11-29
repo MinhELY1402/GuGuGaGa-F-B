@@ -42,4 +42,15 @@ python -m unittest discover -s tests -v
 
 Dịch vụ đọc checkpoint mặc định từ `models/food_classifier.pth`. Dùng biến môi trường `AI_MODEL_PATH` để chọn checkpoint khác. ImageNet vẫn là chế độ dự phòng mặc định. Đặt `AI_ALLOW_IMAGENET_FALLBACK=0` khi chạy ngoại tuyến để tránh tải trọng số ImageNet. `GET /health` trả 503 khi cả hai mô hình đều chưa sẵn sàng. `POST /predict` nhận multipart với trường `image`, trả 400 cho file ảnh không đọc được và 413 nếu request vượt 6 MiB.
 
+### Kiểm tra API cục bộ
+
+Trong một terminal khác, sau khi khởi động dịch vụ, có thể kiểm tra trạng thái và thử gửi một ảnh:
+
+```bash
+curl -i http://127.0.0.1:8000/health
+curl -sS -F "image=@/duong/dan/anh.jpg" http://127.0.0.1:8000/predict
+```
+
+Thay đường dẫn bằng ảnh có sẵn trên máy. Với mô hình sẵn sàng, phản hồi dự đoán có các trường `success`, `class_name` và `confidence`. Nếu `/health` trả 503, kiểm tra checkpoint và cấu hình ImageNet fallback trước khi thử dự đoán. Lệnh trên chỉ kiểm tra phản hồi của dịch vụ; cần dataset kiểm thử để đo độ chính xác.
+
 Bộ kiểm thử tạo ảnh và trọng số mẫu cục bộ để kiểm tra pipeline và hợp đồng API, không cần Gemini, Firestore hoặc dataset của nhóm. Dùng dataset và checkpoint thật để cung cấp [bằng chứng nghiệm thu WBS](../docs/10_WBS_AI_Verification.md).
