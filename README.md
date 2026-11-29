@@ -5,6 +5,7 @@
 - [Tổng quan](#tổng-quan)
 - [Đội ngũ](#đội-ngũ)
 - [Kiến trúc](#kiến-trúc)
+- [Chức năng theo phân hệ](#chức-năng-theo-phân-hệ)
 - [Chạy local](#chạy-local)
 - [Bản chạy thử (APK)](#bản-chạy-thử-apk)
 - [Kiểm thử và CI](#kiểm-thử-và-ci)
@@ -66,13 +67,15 @@ flowchart TD
 
 Backend gắn các nhóm route trong [ứng dụng Express](Backend/src/app.js). Luồng nhận diện món thử gọi Flask khi đã cấu hình `AI_SERVICE_URL` và dùng Gemini Vision khi chưa cấu hình hoặc khi Flask không trả kết quả hợp lệ. [Bộ xử lý AI](Backend/src/controllers/ai.controller.js)
 
-| Thư mục | Thành phần | Công nghệ |
+## Chức năng theo phân hệ
+
+| Phân hệ | Công nghệ | Chức năng |
 |---|---|---|
-| `Backend/` | REST API, JWT 3 vai trò, đơn hàng, VietQR + webhook Casso | Node.js 20, Express, firebase-admin |
-| `Admin/` | Web quản trị: dashboard KPI, menu, đơn, tài xế | React, Vite, Tailwind, Recharts |
-| `gugugaga/` | App khách hàng: đặt món, thanh toán, camera AI, chatbot | Flutter |
-| `gugugaga shipper/` | App tài xế: nhận đơn, Mapbox/OSRM, COD | Flutter |
-| `AI_Service/` | Nhận diện 30 món Việt, `/predict`, `/health` | Flask, PyTorch |
+| [Customer App](gugugaga/) | Flutter | Chọn chi nhánh, xem thực đơn và combo, quản lý giỏ hàng, đặt món, thanh toán COD hoặc chuyển khoản VietQR. Theo dõi đơn, nhận thông báo, đánh giá món, tìm món trong thực đơn bằng ảnh và hỏi chatbot để được tư vấn. |
+| [Shipper App](gugugaga%20shipper/) | Flutter | Xem đơn khả dụng hoặc được gán, nhận đơn, xem điểm giao và tuyến đường qua Mapbox/OSRM. Xem số tiền cần thu hộ với đơn COD, cập nhật trạng thái giao và xem lịch sử. |
+| [Admin Web](Admin/) | React, Vite, Tailwind CSS | Theo dõi đơn hàng và doanh thu trên dashboard. Quản lý thực đơn, danh mục, combo, chi nhánh, người dùng và tài xế. Xác nhận đơn, phân công tài xế và cập nhật trạng thái theo quyền. |
+| [Backend](Backend/) | Node.js, Express, Firebase Admin SDK | Cung cấp REST API và xác thực JWT cho khách, tài xế và quản trị viên. Lưu dữ liệu trong Firestore, quản lý trạng thái đơn và nhận đơn đồng thời, xử lý webhook và xác minh chuyển khoản qua Casso, chuyển tiếp yêu cầu AI. |
+| [AI Service](AI_Service/) | Flask, PyTorch, MobileNetV2 | `POST /predict` nhận ảnh và trả kết quả phân loại. Mô hình riêng có 30 lớp món Việt và trả thêm Top-3 khi nạp được trọng số. Dịch vụ dùng mô hình ImageNet dự phòng khi thiếu trọng số hoặc khi nạp thất bại. `GET /health` báo trạng thái nạp mô hình riêng. |
 
 ## Chạy local
 
