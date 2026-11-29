@@ -123,6 +123,9 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, we
         for phase in ['train', 'val']:
             if phase == 'train':
                 model.train()
+                # Preserve running statistics in the frozen feature blocks.
+                for block in model.features[:14]:
+                    block.eval()
             else:
                 model.eval()
 
