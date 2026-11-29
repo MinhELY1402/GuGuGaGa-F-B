@@ -2,6 +2,7 @@ import os
 import time
 import argparse
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -33,6 +34,18 @@ class EarlyStopping:
             print(f"EarlyStopping counter: {self.counter} out of {self.patience}")
             if self.counter >= self.patience:
                 self.early_stop = True
+
+def save_checkpoint(model, path):
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, suffix=".pth", delete=False) as stream:
+            temporary = Path(stream.name)
+            torch.save(model.state_dict(), stream)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
 
 def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, weights_path=DEFAULT_CHECKPOINT):
     # Setup directories
@@ -123,6 +136,9 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, we
         for phase in ['train', 'val']:
             if phase == 'train':
                 model.train()
+                # Preserve running statistics in the frozen feature blocks.
+                for block in model.features[:14]:
+                    block.eval()
             else:
                 model.eval()
 
@@ -157,7 +173,7 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, we
                 early_stopping(epoch_loss)
                 if epoch_acc > best_acc:
                     best_acc = epoch_acc
-                    torch.save(model.state_dict(), model_weights_path)
+                    save_checkpoint(model, model_weights_path)
                     print(f"[+] Saved best model with accuracy: {best_acc:.4f}")
 
         if early_stopping.early_stop:
