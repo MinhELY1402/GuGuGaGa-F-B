@@ -121,12 +121,15 @@ init_models()
 
 @app.route("/health", methods=["GET"])
 def health():
+    model = "custom" if custom_model is not None else "imagenet" if fallback_model is not None else None
     return jsonify({
-        "status": "healthy",
-        "custom_model_loaded": custom_model is not None,
+        "status": "healthy" if model else "unavailable",
+        "custom_model_loaded": model == "custom",
+        "model": model,
         "num_classes": len(CLASSES),
-        "device": str(device)
-    })
+        "device": str(device),
+    }), 200 if model else 503
+
 
 @app.route("/predict", methods=["POST"])
 def predict():
@@ -142,6 +145,9 @@ def predict():
             image = ImageOps.exif_transpose(uploaded).convert("RGB")
     except (OSError, ValueError, Image.DecompressionBombError):
         return jsonify({"success": False, "message": "Invalid or unsupported image"}), 400
+
+    if custom_model is None and fallback_model is None:
+        return jsonify({"success": False, "message": "No models are loaded"}), 503
 
     try:
         tensor = preprocess(image).unsqueeze(0).to(device)
@@ -175,7 +181,7 @@ def predict():
             })
             
         # Scenario B: Fallback ImageNet model
-        elif fallback_model is not None:
+        else:
             with torch.no_grad():
                 outputs = fallback_model(tensor)
                 probabilities = torch.softmax(outputs, dim=1)[0]
@@ -192,9 +198,6 @@ def predict():
                 "class_name": display_name,
                 "confidence": conf_val
             })
-            
-        else:
-            return jsonify({"success": False, "message": "No models are loaded"}), 500
             
     except Exception as e:
         print(f"Prediction error: {e}")
