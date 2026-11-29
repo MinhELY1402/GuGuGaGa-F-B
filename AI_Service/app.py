@@ -1,8 +1,7 @@
 import os
-import io
 import torch
 from torchvision.models import mobilenet_v2, MobileNet_V2_Weights
-from PIL import Image
+from PIL import Image, ImageOps
 from flask import Flask, request, jsonify
 
 from food_labels import CLASSES
@@ -127,8 +126,12 @@ def predict():
         return jsonify({"success": False, "message": "No image file provided"}), 400
         
     try:
-        image_bytes = file.read()
-        image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        with Image.open(file.stream) as uploaded:
+            image = ImageOps.exif_transpose(uploaded).convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return jsonify({"success": False, "message": "Invalid or unsupported image"}), 400
+
+    try:
         tensor = preprocess(image).unsqueeze(0).to(device)
         
         # Scenario A: Use custom trained model
