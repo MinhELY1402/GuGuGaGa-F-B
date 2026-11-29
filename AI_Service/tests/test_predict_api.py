@@ -39,7 +39,10 @@ class PredictionApiTests(unittest.TestCase):
             self.assertIs(response.json["success"], False)
 
     def test_large_upload_returns_json_413(self):
-        response = self.post(b"x" * (6 * 1024 * 1024), "large.jpg")
+        response = self.client.post(
+            "/predict", data=b"x" * (6 * 1024 * 1024 + 1),
+            content_type="multipart/form-data; boundary=test",
+        )
         self.assertEqual(response.status_code, 413)
         self.assertIs(response.json["success"], False)
 
