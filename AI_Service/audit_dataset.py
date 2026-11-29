@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 
+from PIL import Image
+
 from food_labels import CLASSES
 
 SPLITS = ("train", "val", "test")
@@ -38,7 +40,16 @@ def audit_dataset(root, splits=SPLITS):
         for label in sorted(found - set(CLASSES)):
             report["issues"].append({"type": "unexpected_class", "path": f"{split}/{label}"})
         for label in sorted(found):
-            counts[label] = sum(1 for _ in image_paths(directory / label))
+            counts[label] = 0
+            for path in image_paths(directory / label):
+                counts[label] += 1
+                try:
+                    with Image.open(path) as image:
+                        image.load()
+                except (OSError, ValueError, Image.DecompressionBombError):
+                    report["issues"].append({
+                        "type": "unreadable_image", "path": path.relative_to(root).as_posix(),
+                    })
             if not counts[label]:
                 report["issues"].append({"type": "empty_class", "path": f"{split}/{label}"})
     return report
