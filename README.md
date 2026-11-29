@@ -1,5 +1,17 @@
 # 🍜 GuGuGaGa — Hệ thống đặt món ăn tích hợp AI
 
+## Mục lục
+
+- [Tổng quan](#tổng-quan)
+- [Đội ngũ](#đội-ngũ)
+- [Kiến trúc](#kiến-trúc)
+- [Chạy local](#chạy-local)
+- [Bản chạy thử (APK)](#bản-chạy-thử-apk)
+- [Kiểm thử và CI](#kiểm-thử-và-ci)
+- [Quy trình làm việc](#quy-trình-làm-việc)
+- [Tài liệu quản trị dự án](#tài-liệu-quản-trị-dự-án)
+- [Chạy server demo với link công khai cố định](#chạy-server-demo-với-link-công-khai-cố-định)
+
 ## Tổng quan
 
 GuGuGaGa là hệ thống đặt món trực tuyến dành cho các cửa hàng ăn uống Việt Nam. Hệ thống kết nối khách hàng, cửa hàng và tài xế từ lúc chọn món, đặt hàng và thanh toán đến khi giao hàng. Đây là đồ án học phần **Quản trị Dự án Phần mềm** tại VKU, do TS. Nguyễn Thanh Tuấn hướng dẫn. Sản phẩm kế thừa từ Đồ án chuyên ngành 1 theo **Pathway 1**. [Lịch sử dự án](docs/00_Project_History.md)
@@ -75,7 +87,7 @@ python app.py                                   # tự fallback ImageNet nếu c
 python evaluate.py --data-dir <dataset>         # đo Top-1/Top-3/latency → models/eval_report.json
 ```
 
-## Bản chạy thử (APK) cho người khác
+## Bản chạy thử (APK)
 
 - **Tải APK:** [Releases → v1.1.0-beta](https://github.com/MinhELY1402/GuGuGaGa-F-B/releases/tag/v1.1.0-beta): `GuGuGaGa-KhachHang-*.apk`, `GuGuGaGa-TaiXe-*.apk` (Android 7.0+, arm64).
 - **Bật server demo trên máy nhóm** (Firestore Emulator + Backend + Cloudflare Quick Tunnel):
@@ -94,7 +106,7 @@ python evaluate.py --data-dir <dataset>         # đo Top-1/Top-3/latency → mo
 - **Tài khoản mẫu** (mật khẩu `123456`): khách `0912345671`, tài xế `0911111111`, admin `0900000000`.
 - **Đăng nhập Google (Android)** dùng project Firebase `guga-27d3f`. APK phải được ký bằng khoá có SHA-1 đã thêm vào Firebase (Project settings → app `com.example.GuGuGaGa` → Add fingerprint); build trên máy khác cần thêm SHA-1 của máy đó.
 
-## Kiểm thử & CI
+## Kiểm thử và CI
 
 ```bash
 cd Backend && npm test        # 22 test: API (supertest), phân quyền, Casso, AI chat, nhận dạng ảnh — không cần Firestore thật
@@ -131,7 +143,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy tr�
 | [docs/09](docs/09_Evidence_Package_Checklist.md) | Gói bằng chứng kiểm toán (Evidence Package Checklist) |
 | [docs/word/](docs/word/) | Bản Word của các tài liệu trên. Xuất lại: `bash tools/md2docx/export-all.sh` |
 
-## Chạy server demo trên máy cá nhân (link công khai cố định)
+## Chạy server demo với link công khai cố định
 
 Dùng Firestore Emulator (không cần tài khoản Firebase) và **Tailscale Funnel** để có link HTTPS cố định
 (dạng `https://<máy>.<tailnet>.ts.net`), không đổi khi khởi động lại.
