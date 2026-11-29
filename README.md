@@ -197,14 +197,29 @@ Khi có trọng số riêng và bộ dữ liệu kiểm thử, chạy `python ev
 
 ## Kiểm thử và CI
 
-```bash
-cd Backend && npm test        # 22 test: API (supertest), phân quyền, Casso, AI chat, nhận dạng ảnh — không cần Firestore thật
-```
+### Bộ kiểm thử trong repo
 
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy trên mọi PR vào `develop`/`main`:
-- Backend: `npm test`
-- Admin: `npm run build`
-- 2 app Flutter: `flutter analyze` + `flutter test`
+Các số lượng dưới đây được đếm từ mã kiểm thử tại baseline M1. Chưa chạy lại test, phân tích Flutter hoặc build Admin trong đợt cập nhật README này.
+
+| Thành phần | Phạm vi hiện có | Lệnh từ thư mục thành phần |
+|---|---|---|
+| [Backend](Backend/test/) | 80 ca trong 13 tệp, gồm API Supertest, phân quyền, AI, luồng đơn, điều phối tài xế, Casso và thanh toán. Suite dùng `NODE_ENV=test` và chạy được mà không cần Firestore thật. | `npm ci`, sau đó `npm test` |
+| [Customer App](gugugaga/test/) | 11 ca trong 3 tệp, gồm màn thanh toán mô phỏng, mô hình đơn hàng và màn Trợ giúp. | `flutter pub get`, sau đó `flutter test` |
+| [Shipper App](gugugaga%20shipper/test/) | 1 widget test cho màn hình đăng nhập. | `flutter pub get`, sau đó `flutter test` |
+| Admin Web | CI kiểm tra khả năng build. | `npm ci`, sau đó `npm run build` |
+
+Hai app Flutter cần có tệp `.env` trước khi chạy test. CI tạo tệp rỗng cho bước này và chạy `flutter analyze --no-fatal-infos --no-fatal-warnings` cho cả hai app. Workflow chạy khi push hoặc mở hay cập nhật PR nhắm vào `develop` hoặc `main`. [GitHub Actions](.github/workflows/ci.yml)
+
+### Kết quả lịch sử
+
+| Ngày | Kết quả ghi trong báo cáo |
+|---|---|
+| 15/11/2026 | Backend **22/22**, Shipper App **1/1**, Admin build thành công. Phân tích Flutter ghi 0 lỗi, với 27 cảnh báo/thông tin ở Customer App và 21 ở Shipper App. |
+| 22–23/11/2026 | Backend **80/80**, Customer App **11/11**, Admin build thành công. Hồ sơ cũng ghi nhận kiểm thử qua API với Firestore Emulator và demo luồng đặt món, thanh toán, giao hàng trên thiết bị thật. |
+
+Xem mục 6.2, 6.3 và 6.5 để biết bối cảnh từng đợt. [Báo cáo kỹ thuật](docs/01_Final_Technical_Report.md) · [Danh mục bằng chứng](docs/09_Evidence_Package_Checklist.md)
+
+Hồ sơ UAT hiện mới có kịch bản, chưa có kết quả nghiệm thu và chữ ký. [Hồ sơ UAT](docs/07_Stakeholder_Acceptance_Signoff.md)
 
 ## Quy trình làm việc
 
