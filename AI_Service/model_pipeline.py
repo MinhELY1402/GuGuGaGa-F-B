@@ -1,11 +1,15 @@
 """Shared MobileNetV2 architecture and inference preprocessing."""
 
+from pathlib import Path
+
 import torch
 from torch import nn
 from torchvision import transforms
 from torchvision.models import mobilenet_v2
 
 from food_labels import CLASSES
+
+DEFAULT_CHECKPOINT = Path(__file__).resolve().parent / "models" / "food_classifier.pth"
 
 
 def build_food_classifier(weights=None):
