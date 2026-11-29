@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image
 
 from food_labels import CLASSES
+from report_io import write_json
 
 SPLITS = ("train", "val", "test")
 # Match the extensions supported by torchvision.datasets.ImageFolder.
@@ -109,8 +110,7 @@ def main(argv=None):
     report = audit_dataset(args.data_dir, args.splits)
     output = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(output + "\n", encoding="utf-8")
+        write_json(args.out, report)
     print(output)
     return int(bool(report["issues"]))
 
