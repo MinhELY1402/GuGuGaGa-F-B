@@ -6,7 +6,7 @@ from PIL import Image
 from flask import Flask, request, jsonify
 
 from food_labels import CLASSES
-from model_pipeline import build_food_classifier, inference_transform
+from model_pipeline import inference_transform, load_food_classifier
 
 app = Flask(__name__)
 
@@ -86,12 +86,7 @@ def init_models():
     if os.path.exists(model_path):
         try:
             print(f"[*] Found custom model weights at {model_path}. Loading custom model...")
-            model = build_food_classifier()
-            state_dict = torch.load(model_path, map_location=device)
-            model.load_state_dict(state_dict)
-            model = model.to(device)
-            model.eval()
-            custom_model = model
+            custom_model = load_food_classifier(model_path, device)
             print(f"[+] Custom food classifier model loaded successfully! ({len(CLASSES)} classes)")
             return
         except Exception as e:

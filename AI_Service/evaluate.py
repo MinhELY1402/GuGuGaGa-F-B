@@ -11,6 +11,7 @@ Kết quả được ghi ra models/eval_report.json để đưa vào báo cáo.
 import argparse
 import json
 import os
+from pathlib import Path
 import time
 from datetime import datetime, timezone
 
@@ -18,27 +19,35 @@ import torch
 from torchvision import datasets
 
 from food_labels import require_food_labels
-from model_pipeline import build_food_classifier, inference_transform
+from model_pipeline import inference_transform, load_food_classifier
 
 
-def build_model(weights_path, device):
-    model = build_food_classifier()
-    model.load_state_dict(torch.load(weights_path, map_location=device))
-    return model.to(device).eval()
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--data-dir", required=True)
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", required=True, type=Path)
     parser.add_argument("--split", default="test")
-    parser.add_argument("--weights", default=os.path.join("models", "food_classifier.pth"))
-    parser.add_argument("--out", default=os.path.join("models", "eval_report.json"))
-    args = parser.parse_args()
+    parser.add_argument("--weights", type=Path, default=Path("models/food_classifier.pth"))
+    parser.add_argument("--out", type=Path, default=Path("models/eval_report.json"))
+    args = parser.parse_args(argv)
+    if args.split in {"", ".", ".."} or Path(args.split).name != args.split:
+        parser.error("--split must be the name of one folder")
+    if not (args.data_dir / args.split).is_dir():
+        parser.error(f"Dataset split not found: {args.data_dir / args.split}")
+    if not args.weights.is_file():
+        parser.error(f"Checkpoint not found: {args.weights}")
+    if args.out.resolve() == args.weights.resolve() or (
+        args.out.exists() and args.out.samefile(args.weights)
+    ):
+        parser.error("--out cannot point to the checkpoint")
+    return args
 
+
+def main(argv=None):
+    args = parse_args(argv)
     device = torch.device("cpu")  # đo latency trên CPU theo tiêu chí nghiệm thu
-    dataset = datasets.ImageFolder(os.path.join(args.data_dir, args.split), inference_transform())
+    dataset = datasets.ImageFolder(args.data_dir / args.split, inference_transform())
     require_food_labels(dataset.classes, args.split)
-    model = build_model(args.weights, device)
+    model = load_food_classifier(args.weights, device)
 
     top1 = top3 = 0
     latencies = []
@@ -61,7 +70,7 @@ def main():
     latencies.sort()
     report = {
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
-        "weights": args.weights,
+        "weights": str(args.weights),
         "weights_size_mb": round(os.path.getsize(args.weights) / 1e6, 2),
         "split": args.split,
         "num_images": n,
@@ -79,7 +88,8 @@ def main():
             "latency_p95_le_500ms": latencies[int(0.95 * (n - 1))] <= 500,
         },
     }
-    with open(args.out, "w", encoding="utf-8") as f:
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open("w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps({k: v for k, v in report.items() if k != "per_class_top1"}, ensure_ascii=False, indent=2))
 
