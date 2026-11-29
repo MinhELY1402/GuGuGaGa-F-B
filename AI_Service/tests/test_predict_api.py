@@ -50,3 +50,27 @@ class PredictionApiTests(unittest.TestCase):
         stream = io.BytesIO()
         Image.new("RGB", (24, 32)).save(stream, "PNG")
         self.assertEqual(self.post(stream.getvalue(), "image.png").status_code, 503)
+
+    def test_local_state_dict_serves_the_existing_prediction_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "test.pth"
+            model = build_food_classifier()
+            with torch.no_grad():
+                model.classifier[1].weight.zero_()
+                model.classifier[1].bias.copy_(torch.arange(len(CLASSES)))
+            torch.save(model.state_dict(), checkpoint)
+            with (
+                patch.object(self.service, "model_path", checkpoint),
+                patch.object(self.service, "custom_model", None),
+            ):
+                self.service.init_models()
+                self.assertEqual(self.client.get("/health").json["model"], "custom")
+                image = io.BytesIO()
+                Image.new("RGB", (32, 24)).save(image, "JPEG")
+                response = self.post(image.getvalue(), "image.jpg")
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.json["success"], True)
+        self.assertEqual(response.json["raw_class"], "Xoi xeo")
+        self.assertEqual(response.json["class_name"], "Xôi Xéo")
+        self.assertGreater(response.json["confidence"], 0)
+        self.assertEqual([entry["class"] for entry in response.json["top3"]], list(reversed(CLASSES[-3:])))
