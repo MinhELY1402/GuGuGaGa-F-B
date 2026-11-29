@@ -9,6 +9,8 @@ Cách dùng:
 Kết quả được ghi ra models/eval_report.json để đưa vào báo cáo.
 """
 import argparse
+import hashlib
+import platform
 import json
 import os
 from pathlib import Path
@@ -47,7 +49,11 @@ def main(argv=None):
     device = torch.device("cpu")  # đo latency trên CPU theo tiêu chí nghiệm thu
     dataset = datasets.ImageFolder(args.data_dir / args.split, inference_transform())
     require_food_labels(dataset.classes, args.split)
-    model = load_food_classifier(args.weights, device)
+    with args.weights.open("rb") as checkpoint:
+        weights_sha256 = hashlib.file_digest(checkpoint, "sha256").hexdigest()
+        weight_bytes = os.fstat(checkpoint.fileno()).st_size
+        checkpoint.seek(0)
+        model = load_food_classifier(checkpoint, device)
 
     top1 = top3 = 0
     latencies = []
@@ -71,9 +77,11 @@ def main(argv=None):
     report = {
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         "weights": str(args.weights),
-        "weights_size_mb": round(os.path.getsize(args.weights) / 1e6, 2),
+        "weights_size_mb": round(weight_bytes / 1e6, 2),
+        "weights_sha256": weights_sha256,
         "split": args.split,
         "num_images": n,
+        "environment": {"machine": platform.machine(), "torch": torch.__version__, "threads": torch.get_num_threads()},
         "top1_accuracy": round(top1 / n, 4),
         "top3_accuracy": round(top3 / n, 4),
         "latency_ms_cpu": {
@@ -84,7 +92,7 @@ def main(argv=None):
         "acceptance": {
             "top1_ge_80": top1 / n >= 0.80,
             "top3_ge_92": top3 / n >= 0.92,
-            "size_le_15mb": os.path.getsize(args.weights) <= 15e6,
+            "size_le_15mb": weight_bytes <= 15e6,
             "latency_p95_le_500ms": latencies[int(0.95 * (n - 1))] <= 500,
         },
     }
