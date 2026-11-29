@@ -99,6 +99,10 @@ def init_models():
         except Exception as e:
             print(f"[!] Error loading custom model: {e}")
             
+    if os.environ.get("AI_ALLOW_IMAGENET_FALLBACK") == "0":
+        app.logger.info("ImageNet fallback disabled")
+        return
+
     # 2. Load Fallback ImageNet Model
     print("[*] Loading Fallback ImageNet model...")
     try:
@@ -117,12 +121,15 @@ init_models()
 
 @app.route("/health", methods=["GET"])
 def health():
+    model = "custom" if custom_model is not None else "imagenet" if fallback_model is not None else None
     return jsonify({
-        "status": "healthy",
-        "custom_model_loaded": custom_model is not None,
+        "status": "healthy" if model else "unavailable",
+        "custom_model_loaded": model == "custom",
+        "model": model,
         "num_classes": len(CLASSES),
-        "device": str(device)
-    })
+        "device": str(device),
+    }), 200 if model else 503
+
 
 @app.route("/predict", methods=["POST"])
 def predict():
@@ -139,19 +146,19 @@ def predict():
     except (OSError, ValueError, Image.DecompressionBombError):
         return jsonify({"success": False, "message": "Invalid or unsupported image"}), 400
 
+    if custom_model is None and fallback_model is None:
+        return jsonify({"success": False, "message": "No models are loaded"}), 503
+
     try:
         tensor = preprocess(image).unsqueeze(0).to(device)
         
-        # Scenario A: Use custom trained model
+        predictor = custom_model if custom_model is not None else fallback_model
+        with torch.inference_mode():
+            probabilities = torch.softmax(predictor(tensor), dim=1)[0]
+            confidence, class_idx = torch.max(probabilities, dim=0)
+
         if custom_model is not None:
-            with torch.no_grad():
-                outputs = custom_model(tensor)
-                probabilities = torch.softmax(outputs, dim=1)[0]
-                confidence, class_idx = torch.max(probabilities, dim=0)
-                
-                # Get top-3 predictions for debugging
-                top3_prob, top3_idx = torch.topk(probabilities, 3)
-            
+            top3_prob, top3_idx = torch.topk(probabilities, 3)
             raw_class = CLASSES[class_idx.item()]
             display_name = DISPLAY_NAMES.get(raw_class, raw_class)
             conf_val = float(confidence.item())
@@ -170,13 +177,7 @@ def predict():
                 "top3": top3
             })
             
-        # Scenario B: Fallback ImageNet model
-        elif fallback_model is not None:
-            with torch.no_grad():
-                outputs = fallback_model(tensor)
-                probabilities = torch.softmax(outputs, dim=1)[0]
-                confidence, class_idx = torch.max(probabilities, dim=0)
-                
+        else:
             imagenet_class = fallback_categories[class_idx.item()]
             display_name, raw_class = map_imagenet_to_menu(imagenet_class)
             conf_val = float(confidence.item())
@@ -189,12 +190,9 @@ def predict():
                 "confidence": conf_val
             })
             
-        else:
-            return jsonify({"success": False, "message": "No models are loaded"}), 500
-            
-    except Exception as e:
-        print(f"Prediction error: {e}")
-        return jsonify({"success": False, "message": str(e)}), 500
+    except Exception:
+        app.logger.exception("Food prediction failed")
+        return jsonify({"success": False, "message": "Food prediction failed"}), 500
 
 if __name__ == "__main__":
     print("[*] Starting local AI Service on port 8000...")
