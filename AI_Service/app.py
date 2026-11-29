@@ -6,7 +6,7 @@ from flask import Flask, request, jsonify
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from food_labels import CLASSES
-from model_pipeline import inference_transform, load_food_classifier
+from model_pipeline import DEFAULT_CHECKPOINT, inference_transform, load_food_classifier
 
 app = Flask(__name__)
 # Backend accepts 5 MiB files; leave room for the multipart envelope.
@@ -58,7 +58,7 @@ device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 custom_model = None
 fallback_model = None
 fallback_categories = None
-model_path = os.path.join("models", "food_classifier.pth")
+model_path = os.environ.get("AI_MODEL_PATH") or DEFAULT_CHECKPOINT
 
 def map_imagenet_to_menu(class_name):
     """

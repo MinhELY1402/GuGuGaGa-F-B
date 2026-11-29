@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
 from food_labels import require_food_labels
-from model_pipeline import build_food_classifier, inference_transform
+from model_pipeline import DEFAULT_CHECKPOINT, build_food_classifier, inference_transform
 
 
 class EarlyStopping:
@@ -33,7 +33,7 @@ class EarlyStopping:
 
 def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
     # Setup directories
-    os.makedirs("models", exist_ok=True)
+    DEFAULT_CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
     
     # Enable GPU if available
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -89,7 +89,7 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
 
     best_acc = 0.0
     # Load existing model weights if exists to resume training
-    model_weights_path = os.path.join("models", "food_classifier.pth")
+    model_weights_path = DEFAULT_CHECKPOINT
     if os.path.exists(model_weights_path):
         print(f"[*] Found existing model weights at '{model_weights_path}'. Loading weights to resume training...")
         try:
@@ -157,7 +157,7 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
                 early_stopping(epoch_loss)
                 if epoch_acc > best_acc:
                     best_acc = epoch_acc
-                    torch.save(model.state_dict(), "models/food_classifier.pth")
+                    torch.save(model.state_dict(), model_weights_path)
                     print(f"[+] Saved best model with accuracy: {best_acc:.4f}")
 
         if early_stopping.early_stop:
