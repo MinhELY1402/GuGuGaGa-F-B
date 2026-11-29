@@ -18,3 +18,9 @@ __pycache__/
 Backend/new-firebase.json
 Backend/serviceAccountKey.json
 **/*firebase*adminsdk*.json
+
+# Local AI datasets, weights and generated evidence
+/AI_Service/dataset/
+/AI_Service/models/*.pth
+/AI_Service/models/eval_report.json
+/AI_Service/models/audit_report.json
