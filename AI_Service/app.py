@@ -3,11 +3,19 @@ import torch
 from torchvision.models import mobilenet_v2, MobileNet_V2_Weights
 from PIL import Image, ImageOps
 from flask import Flask, request, jsonify
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from food_labels import CLASSES
 from model_pipeline import inference_transform, load_food_classifier
 
 app = Flask(__name__)
+# Backend accepts 5 MiB files; leave room for the multipart envelope.
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def image_too_large(_error):
+    return jsonify({"success": False, "message": "Image request is too large"}), 413
 
 
 DISPLAY_NAMES = {
