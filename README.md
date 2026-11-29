@@ -62,6 +62,8 @@ python app.py                                   # tự fallback ImageNet nếu c
 python evaluate.py --data-dir <dataset>         # đo Top-1/Top-3/latency → models/eval_report.json
 ```
 
+Xem [hướng dẫn kiểm tra dữ liệu và đánh giá AI](AI_Service/README.md) để tạo báo cáo nghiệm thu.
+
 ## Bản chạy thử (APK) cho người khác
 
 - **Tải APK:** [Releases → v1.1.0-beta](https://github.com/MinhELY1402/GuGuGaGa-F-B/releases/tag/v1.1.0-beta): `GuGuGaGa-KhachHang-*.apk`, `GuGuGaGa-TaiXe-*.apk` (Android 7.0+, arm64).
