@@ -1,7 +1,18 @@
 # 🍜 GuGuGaGa — Hệ thống đặt món ăn tích hợp AI
 
-Đồ án môn **Quản trị Dự án Phần mềm** (VKU) — GVHD: TS. Nguyễn Thanh Tuấn.
-Sản phẩm kế thừa từ Đồ án chuyên ngành 1 theo **Pathway 1** (xem [docs/00_Project_History.md](docs/00_Project_History.md)).
+## Tổng quan
+
+GuGuGaGa là hệ thống đặt món trực tuyến dành cho các cửa hàng ăn uống Việt Nam. Hệ thống kết nối khách hàng, cửa hàng và tài xế từ lúc chọn món, đặt hàng và thanh toán đến khi giao hàng. Đây là đồ án học phần **Quản trị Dự án Phần mềm** tại VKU, do TS. Nguyễn Thanh Tuấn hướng dẫn. Sản phẩm kế thừa từ Đồ án chuyên ngành 1 theo **Pathway 1**. [Lịch sử dự án](docs/00_Project_History.md)
+
+### Mục tiêu và giá trị
+
+- **Cửa hàng** có kênh bán hàng trực tiếp, quản lý thực đơn, đơn hàng và tài xế, đồng thời tự động đối soát các giao dịch chuyển khoản khớp mã đơn và số tiền.
+- **Khách hàng** có thể đặt món, theo dõi đơn và khám phá món Việt bằng tính năng nhận diện ảnh hoặc trợ lý tư vấn thực đơn.
+- **Tài xế** có thể nhận đơn, xem đường giao, cập nhật trạng thái giao hàng và theo dõi thông tin thu hộ (COD).
+
+### Phạm vi
+
+Phạm vi gồm hai ứng dụng Flutter, Admin Web, Backend API và AI Service. Các luồng chính gồm xác thực theo vai trò, quản lý thực đơn và chi nhánh, đặt món, thanh toán COD hoặc chuyển khoản VietQR/Casso, giao hàng, nhận diện món qua ảnh và tư vấn thực đơn. Trợ lý giọng nói hai chiều và tích hợp cổng thẻ quốc tế nằm ngoài phạm vi đồ án. [Điều lệ dự án](Project-Charter.md)
 
 | Thành viên | Vai trò |
 |---|---|
