@@ -22,3 +22,11 @@ test("sửa: chỉ kiểm tra trường được gửi; mật khẩu rỗng ngh�
   assert.ok(validateDriverInput({ phone: "12" }, "update"));
   assert.ok(validateDriverInput({ password: "1" }, "update"));
 });
+
+test("mật khẩu phải là chuỗi và không chỉ gồm khoảng trắng", () => {
+  for (const password of ["      ", "\t\n    ", 123456, null]) {
+    assert.ok(validateDriverInput({ ...ok, password }), String(password));
+    assert.ok(validateDriverInput({ password }, "update"), String(password));
+  }
+  assert.equal(validateDriverInput({ ...ok, password: "  abcdef  " }), null);
+});
