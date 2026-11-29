@@ -11,6 +11,7 @@ Kết quả được ghi ra models/eval_report.json để đưa vào báo cáo.
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import time
@@ -81,6 +82,7 @@ def main(argv=None):
 
     n = len(dataset)
     latencies.sort()
+    latency_p95 = latencies[math.ceil(0.95 * n) - 1]
     report = {
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         "weights": str(args.weights),
@@ -96,14 +98,14 @@ def main(argv=None):
             "batch_size": 1,
             "warmup_passes": args.warmup,
             "mean": round(sum(latencies) / n, 1),
-            "p95": round(latencies[int(0.95 * (n - 1))], 1),
+            "p95": round(latency_p95, 1),
         },
         "per_class_top1": {c: round(ok / tot, 4) if tot else None for c, (ok, tot) in per_class.items()},
         "acceptance": {
             "top1_ge_80": top1 / n >= 0.80,
             "top3_ge_92": top3 / n >= 0.92,
             "size_le_15mb": weight_bytes <= 15e6,
-            "latency_p95_le_500ms": latencies[int(0.95 * (n - 1))] <= 500,
+            "latency_p95_le_500ms": latency_p95 <= 500,
         },
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
