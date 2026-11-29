@@ -19,13 +19,7 @@ import torch
 from torchvision import datasets
 
 from food_labels import require_food_labels
-from model_pipeline import build_food_classifier, inference_transform
-
-
-def build_model(weights_path, device):
-    model = build_food_classifier()
-    model.load_state_dict(torch.load(weights_path, map_location=device))
-    return model.to(device).eval()
+from model_pipeline import inference_transform, load_food_classifier
 
 
 def parse_args(argv=None):
@@ -53,7 +47,7 @@ def main(argv=None):
     device = torch.device("cpu")  # đo latency trên CPU theo tiêu chí nghiệm thu
     dataset = datasets.ImageFolder(args.data_dir / args.split, inference_transform())
     require_food_labels(dataset.classes, args.split)
-    model = build_model(args.weights, device)
+    model = load_food_classifier(args.weights, device)
 
     top1 = top3 = 0
     latencies = []
