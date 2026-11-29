@@ -17,8 +17,8 @@ export function validateDriverInput(data = {}, mode = "create") {
     if (!PHONE_RE.test(String(data.phone).trim())) return "Số điện thoại không hợp lệ (bắt đầu bằng 0, gồm 10 hoặc 11 chữ số)";
   }
   if (create || (has("password") && data.password !== "")) {
-    if (!String(data.password ?? "")) return "Vui lòng nhập mật khẩu";
-    if (String(data.password).length < MIN_PASSWORD) return `Mật khẩu tối thiểu ${MIN_PASSWORD} ký tự`;
+    if (typeof data.password !== "string" || !data.password.trim()) return "Vui lòng nhập mật khẩu";
+    if (data.password.length < MIN_PASSWORD) return `Mật khẩu tối thiểu ${MIN_PASSWORD} ký tự`;
   }
   if (create || has("branchId")) {
     if (!String(data.branchId ?? "").trim()) return "Vui lòng chọn chi nhánh";
