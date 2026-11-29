@@ -7,38 +7,6 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
-CLASSES = [
-    "Banh beo",
-    "Banh bot loc",
-    "Banh can",
-    "Banh canh",
-    "Banh chung",
-    "Banh cuon",
-    "Banh duc",
-    "Banh gio",
-    "Banh khot",
-    "Banh mi",
-    "Banh pia",
-    "Banh tet",
-    "Banh trang nuong",
-    "Banh xeo",
-    "Bun bo Hue",
-    "Bun dau mam tom",
-    "Bun mam",
-    "Bun rieu",
-    "Bun thit nuong",
-    "Ca kho to",
-    "Canh chua",
-    "Cao lau",
-    "Chao long",
-    "Com tam",
-    "Goi cuon",
-    "Hu tieu",
-    "Mi quang",
-    "Nem chua",
-    "Pho",
-    "Xoi xeo",
-]
 
 class EarlyStopping:
     def __init__(self, patience=5, min_delta=0.0):
