@@ -79,37 +79,102 @@ Backend gắn các nhóm route trong [ứng dụng Express](Backend/src/app.js).
 
 ## Chạy local
 
+### Điều kiện cần
+
+| Thành phần | Công cụ |
+|---|---|
+| Backend và Admin Web | Node.js 20 từ bản 20.19, hoặc Node.js từ 22.12, kèm npm. |
+| Hai app Flutter | Flutter kênh stable, Android SDK và thiết bị hoặc trình giả lập. Lockfile yêu cầu Flutter từ 3.38.0 và Dart `>=3.11.0-0 <4.0.0`. Kiểm tra công cụ bằng `flutter doctor -v`. |
+| AI Service (tùy chọn) | Python 3, `venv` và `pip`. |
+| Firestore Emulator | JDK 21+ và `npx`. Có thể dùng Firebase project phát triển riêng thay cho emulator. |
+
+Mở một terminal cho mỗi tiến trình. Các lệnh có `cd Backend`, `cd Admin`, `cd gugugaga` hoặc `cd AI_Service` bắt đầu từ thư mục gốc của repo.
+
+### Firestore Emulator (cổng 8085)
+
+Chạy trong terminal riêng. Cấu hình tạm chỉ mở cổng trên máy local và dùng cùng project ID với script demo.
+
+```bash
+EMULATOR_DIR="$(mktemp -d)"
+printf '%s\n' '{"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"ui":{"enabled":false}}}' > "$EMULATOR_DIR/firebase.json"
+cd "$EMULATOR_DIR"
+npx --yes firebase-tools@13 emulators:start --only firestore --project demo-gugugaga
+```
+
 ### Backend (cổng 5000)
+
+Tạo `Backend/.env` từ mẫu và đặt `JWT_SECRET` riêng cho môi trường phát triển. Chọn một trong hai cách kết nối Firestore trước khi chạy. [Mẫu cấu hình](Backend/.env.example)
+
+- **Emulator** — thêm `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` và `FIREBASE_PROJECT_ID=demo-gugugaga` vào `Backend/.env`.
+- **Firebase project phát triển** — bỏ `FIRESTORE_EMULATOR_HOST` khỏi `.env` và môi trường shell. Đặt `FIREBASE_SERVICE_ACCOUNT_PATH` trỏ tới tệp service account, ví dụ `./serviceAccountKey.json` tính từ `Backend/`.
+
+Giữ `.env` và tệp service account ngoài Git. Điền các biến tương ứng với tích hợp cần dùng.
+
+| Tích hợp | Biến cấu hình |
+|---|---|
+| Ảnh sản phẩm và combo | `CLOUD_NAME`, `CLOUD_KEY`, `CLOUD_SECRET` |
+| Đăng nhập Google | `FIREBASE_AUTH_PROJECT_ID` khớp project Firebase của app |
+| Chat, OCR và nhận diện ảnh qua Gemini | `GEMINI_API_KEY`; có thể chọn model bằng `GEMINI_CHAT_MODEL` và `GEMINI_VISION_MODEL` |
+| Nhận diện ảnh qua Flask | `AI_SERVICE_URL=http://127.0.0.1:8000` |
+| VietQR và Casso | `BANK_ID`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`, `CASSO_API_KEY`, `CASSO_SECURE_TOKEN` |
+| Thanh toán thử | `PAYMENT_SIMULATOR=1` chỉ cho demo. Mẫu cũng có nhóm biến `MOMO_*` cho MoMo sandbox. |
+
 ```bash
 cd Backend
-cp .env.example .env          # điền JWT_SECRET, Firebase, Cloudinary, Gemini, Casso... (xem chú thích trong file)
-# đặt serviceAccountKey.json (Firebase Admin SDK) theo FIREBASE_SERVICE_ACCOUNT_PATH
-# (hoặc chạy không cần service account: FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 — xem scripts/serve-demo.sh)
-npm install
-npm run seed                  # (tuỳ chọn) dữ liệu mẫu Firestore
+test -f .env || cp .env.example .env
+npm ci
+# Điền .env theo hướng dẫn trước khi chạy Backend.
 npm run dev
 ```
 
+Kiểm tra Backend từ terminal khác bằng `curl -fsS http://localhost:5000/health`.
+
+Nếu cần dữ liệu mẫu, chạy lệnh sau từ `Backend/` sau khi Firestore Emulator đã sẵn sàng.
+
+```bash
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_PROJECT_ID=demo-gugugaga npm run seed
+```
+
 ### Admin Web
+
 ```bash
-cd Admin && npm install && npm run dev     # gọi API tại http://localhost:5000/api/admin
+cd Admin
+npm ci
+npm run dev
 ```
 
-### Mobile apps
-```bash
-cd gugugaga            # hoặc "gugugaga shipper"
-# tạo file .env: BASE_URL=http://10.0.2.2:5000/api, MAPBOX_ACCESS_TOKEN=pk.... (token public, để trống thì dùng OpenStreetMap)
-# KHÔNG đặt key bí mật (Gemini, OpenCage...) vào .env của app: file này được đóng gói vào APK
-flutter pub get && flutter run
+Mở địa chỉ Vite in trong terminal, thường là `http://localhost:5173`. Admin gọi API tại `http://localhost:5000/api/admin`. [Cấu hình Axios](Admin/src/lib/axios.js)
+
+### Ứng dụng Flutter
+
+Mỗi app cần một tệp `.env` trong thư mục của nó. Ví dụ dưới đây dùng cho trình giả lập Android.
+
+```dotenv
+BASE_URL=http://10.0.2.2:5000/api
+MAPBOX_ACCESS_TOKEN=
 ```
 
-### AI Service (cổng 8000)
+Trên điện thoại thật, dùng địa chỉ LAN của máy chạy Backend hoặc URL HTTPS của server demo. Địa chỉ đã lưu trong app được ưu tiên hơn `BASE_URL`. Có thể đặt token Mapbox công khai (`pk.…`) hoặc để trống để dùng nền bản đồ OpenStreetMap. Tệp `.env` được đóng gói vào APK, vì vậy hãy giữ khóa bí mật như Gemini và OpenCage ngoài tệp này.
+
+```bash
+cd gugugaga  # Hoặc từ thư mục gốc: cd 'gugugaga shipper'
+flutter pub get
+flutter run
+```
+
+### AI Service (tùy chọn, cổng 8000)
+
 ```bash
 cd AI_Service
-pip install -r requirements.txt
-python app.py                                   # tự fallback ImageNet nếu chưa có models/food_classifier.pth
-python evaluate.py --data-dir <dataset>         # đo Top-1/Top-3/latency → models/eval_report.json
+python3 -m venv "$HOME/.venvs/gugugaga-ai"
+source "$HOME/.venvs/gugugaga-ai/bin/activate"
+python -m pip install -r requirements.txt
+python app.py
 ```
+
+Kiểm tra bằng `curl -fsS http://localhost:8000/health`. Đặt trọng số do nhóm cung cấp tại `AI_Service/models/food_classifier.pth` để dùng mô hình món Việt. Khi thiếu trọng số, dịch vụ thử nạp MobileNetV2 ImageNet và có thể tải trọng số dự phòng ở lần chạy đầu. Để Backend gọi Flask, đặt `AI_SERVICE_URL` như trên và khởi động lại Backend. [Hướng dẫn trọng số](AI_Service/models/README.md)
+
+Khi có trọng số riêng và bộ dữ liệu kiểm thử, chạy `python evaluate.py --data-dir /duong/dan/dataset` từ `AI_Service/`. Script ghi Top-1, Top-3 và độ trễ suy luận CPU vào `models/eval_report.json`.
 
 ## Bản chạy thử (APK)
 
