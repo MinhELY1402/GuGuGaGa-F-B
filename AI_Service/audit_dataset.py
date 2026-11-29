@@ -99,11 +99,19 @@ def audit_dataset(root, splits=SPLITS):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", required=True, type=Path)
+    parser.add_argument("--splits", nargs="+", choices=SPLITS, default=SPLITS)
+    parser.add_argument("--out", type=Path, help="Optional JSON report path")
     args = parser.parse_args(argv)
+    if len(set(args.splits)) != len(args.splits):
+        parser.error("--splits cannot contain duplicate names")
     if not args.data_dir.is_dir():
         parser.error(f"Dataset directory does not exist: {args.data_dir}")
-    report = audit_dataset(args.data_dir)
-    print(json.dumps(report, indent=2, ensure_ascii=False))
+    report = audit_dataset(args.data_dir, args.splits)
+    output = json.dumps(report, indent=2, ensure_ascii=False)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(output + "\n", encoding="utf-8")
+    print(output)
     return int(bool(report["issues"]))
 
 
