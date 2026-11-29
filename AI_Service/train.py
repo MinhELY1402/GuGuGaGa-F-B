@@ -9,7 +9,9 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
 from food_labels import require_food_labels
-from model_pipeline import DEFAULT_CHECKPOINT, build_food_classifier, inference_transform
+from model_pipeline import (
+    DEFAULT_CHECKPOINT, build_food_classifier, inference_transform, load_food_classifier,
+)
 
 
 class EarlyStopping:
@@ -62,7 +64,7 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, we
     for split, dataset in image_datasets.items():
         require_food_labels(dataset.classes, split)
 
-    dataloaders = {x: DataLoader(image_datasets[x], batch_size=batch_size, shuffle=True, num_workers=0)
+    dataloaders = {x: DataLoader(image_datasets[x], batch_size=batch_size, shuffle=(x == 'train'), num_workers=0)
                    for x in ['train', 'val']}
     
     dataset_sizes = {x: len(image_datasets[x]) for x in ['train', 'val']}
@@ -72,33 +74,30 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, we
     print(f"[*] Classes: {class_names}")
     print(f"[*] Dataset sizes: Train={dataset_sizes['train']}, Val={dataset_sizes['val']}")
 
-    # Setup MobileNetV2 with Transfer Learning
-    print("[*] Loading Pre-trained MobileNetV2...")
-    model = build_food_classifier(weights=models.MobileNet_V2_Weights.DEFAULT)
-    
-    # Freeze early feature layers, unfreeze later ones for fine-tuning
-    # MobileNetV2 has 19 feature blocks (0-18)
-    # Freeze blocks 0-13, unfreeze blocks 14-18 + classifier
-    for i, child in enumerate(model.features):
-        if i < 14:
-            for param in child.parameters():
-                param.requires_grad = False
-        else:
-            for param in child.parameters():
-                param.requires_grad = True
-        
-    model = model.to(device)
-
-    best_acc = 0.0
-    # Load existing model weights if exists to resume training
-    if os.path.exists(model_weights_path):
-        print(f"[*] Found existing model weights at '{model_weights_path}'. Loading weights to resume training...")
+    model = None
+    best_acc = -1.0
+    if model_weights_path.is_file():
         try:
-            model.load_state_dict(torch.load(model_weights_path, map_location=device))
-            print("[+] Successfully loaded weights. Resuming training...")
-            best_acc = 0.7205
-        except Exception as e:
-            print(f"[!] Error loading weights: {e}. Starting training from scratch.")
+            model = load_food_classifier(model_weights_path, device)
+            print(f"[+] Resuming from '{model_weights_path}'")
+        except Exception as error:
+            print(f"[!] Could not load '{model_weights_path}': {error}")
+
+    if model is None:
+        print("[*] Loading Pre-trained MobileNetV2...")
+        model = build_food_classifier(weights=models.MobileNet_V2_Weights.DEFAULT).to(device)
+    else:
+        # Benchmark the existing checkpoint before allowing an epoch to replace it.
+        with torch.inference_mode():
+            correct = 0
+            for inputs, labels in dataloaders["val"]:
+                predictions = model(inputs.to(device)).argmax(dim=1)
+                correct += (predictions == labels.to(device)).sum().item()
+        best_acc = correct / dataset_sizes["val"]
+        print(f"[*] Existing checkpoint Val Acc: {best_acc:.4f}")
+
+    for block in model.features[:14]:
+        block.requires_grad_(False)
 
     # Count trainable parameters
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
