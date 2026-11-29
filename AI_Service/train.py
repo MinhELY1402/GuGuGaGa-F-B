@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
 from food_labels import require_food_labels
-from model_pipeline import build_food_classifier
+from model_pipeline import build_food_classifier, inference_transform
 
 
 class EarlyStopping:
@@ -50,12 +50,7 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
             transforms.ToTensor(),
             transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
         ]),
-        'val': transforms.Compose([
-            transforms.Resize(256),
-            transforms.CenterCrop(224),
-            transforms.ToTensor(),
-            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
-        ]),
+        'val': inference_transform(),
     }
 
     # Load datasets

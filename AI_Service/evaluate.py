@@ -15,10 +15,10 @@ import time
 from datetime import datetime, timezone
 
 import torch
-from torchvision import datasets, transforms
+from torchvision import datasets
 
 from food_labels import require_food_labels
-from model_pipeline import build_food_classifier
+from model_pipeline import build_food_classifier, inference_transform
 
 
 def build_model(weights_path, device):
@@ -36,13 +36,7 @@ def main():
     args = parser.parse_args()
 
     device = torch.device("cpu")  # đo latency trên CPU theo tiêu chí nghiệm thu
-    tfm = transforms.Compose([
-        transforms.Resize(256),
-        transforms.CenterCrop(224),
-        transforms.ToTensor(),
-        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-    ])
-    dataset = datasets.ImageFolder(os.path.join(args.data_dir, args.split), tfm)
+    dataset = datasets.ImageFolder(os.path.join(args.data_dir, args.split), inference_transform())
     require_food_labels(dataset.classes, args.split)
     model = build_model(args.weights, device)
 

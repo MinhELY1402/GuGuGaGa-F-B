@@ -1,13 +1,12 @@
 import os
 import io
 import torch
-import torchvision.transforms as transforms
 from torchvision.models import mobilenet_v2, MobileNet_V2_Weights
 from PIL import Image
 from flask import Flask, request, jsonify
 
 from food_labels import CLASSES
-from model_pipeline import build_food_classifier
+from model_pipeline import build_food_classifier, inference_transform
 
 app = Flask(__name__)
 
@@ -45,16 +44,7 @@ DISPLAY_NAMES = {
     "Xoi xeo": "Xôi Xéo",
 }
 
-# Image preprocessing transform (matching train.py validation transform)
-preprocess = transforms.Compose([
-    transforms.Resize(256),
-    transforms.CenterCrop(224),
-    transforms.ToTensor(),
-    transforms.Normalize(
-        mean=[0.485, 0.456, 0.406],
-        std=[0.229, 0.224, 0.225]
-    ),
-])
+preprocess = inference_transform()
 
 # Global state
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
