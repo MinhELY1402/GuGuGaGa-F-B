@@ -152,16 +152,13 @@ def predict():
     try:
         tensor = preprocess(image).unsqueeze(0).to(device)
         
-        # Scenario A: Use custom trained model
+        predictor = custom_model if custom_model is not None else fallback_model
+        with torch.inference_mode():
+            probabilities = torch.softmax(predictor(tensor), dim=1)[0]
+            confidence, class_idx = torch.max(probabilities, dim=0)
+
         if custom_model is not None:
-            with torch.no_grad():
-                outputs = custom_model(tensor)
-                probabilities = torch.softmax(outputs, dim=1)[0]
-                confidence, class_idx = torch.max(probabilities, dim=0)
-                
-                # Get top-3 predictions for debugging
-                top3_prob, top3_idx = torch.topk(probabilities, 3)
-            
+            top3_prob, top3_idx = torch.topk(probabilities, 3)
             raw_class = CLASSES[class_idx.item()]
             display_name = DISPLAY_NAMES.get(raw_class, raw_class)
             conf_val = float(confidence.item())
@@ -180,13 +177,7 @@ def predict():
                 "top3": top3
             })
             
-        # Scenario B: Fallback ImageNet model
         else:
-            with torch.no_grad():
-                outputs = fallback_model(tensor)
-                probabilities = torch.softmax(outputs, dim=1)[0]
-                confidence, class_idx = torch.max(probabilities, dim=0)
-                
             imagenet_class = fallback_categories[class_idx.item()]
             display_name, raw_class = map_imagenet_to_menu(imagenet_class)
             conf_val = float(confidence.item())
@@ -199,9 +190,9 @@ def predict():
                 "confidence": conf_val
             })
             
-    except Exception as e:
-        print(f"Prediction error: {e}")
-        return jsonify({"success": False, "message": str(e)}), 500
+    except Exception:
+        app.logger.exception("Food prediction failed")
+        return jsonify({"success": False, "message": "Food prediction failed"}), 500
 
 if __name__ == "__main__":
     print("[*] Starting local AI Service on port 8000...")
