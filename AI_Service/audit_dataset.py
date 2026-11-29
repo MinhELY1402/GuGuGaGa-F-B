@@ -2,11 +2,24 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from food_labels import CLASSES
 
 SPLITS = ("train", "val", "test")
+# Match the extensions supported by torchvision.datasets.ImageFolder.
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".ppm", ".bmp", ".pgm", ".tif", ".tiff", ".webp"}
+
+
+def image_paths(directory):
+    for folder, folders, files in os.walk(directory):
+        base = Path(folder)
+        folders.sort()
+        for name in sorted(files):
+            path = base / name
+            if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
+                yield path
 
 
 def audit_dataset(root, splits=SPLITS):
@@ -14,7 +27,7 @@ def audit_dataset(root, splits=SPLITS):
     for split in splits:
         directory = root / split
         counts = {}
-        report["splits"][split] = counts
+        report["splits"][split] = {"images_per_class": counts}
         if not directory.is_dir():
             report["issues"].append({"type": "missing_split", "path": split})
             continue
@@ -24,7 +37,10 @@ def audit_dataset(root, splits=SPLITS):
             report["issues"].append({"type": "missing_class", "path": f"{split}/{label}"})
         for label in sorted(found - set(CLASSES)):
             report["issues"].append({"type": "unexpected_class", "path": f"{split}/{label}"})
-        report["splits"][split] = {"classes_present": len(found)}
+        for label in sorted(found):
+            counts[label] = sum(1 for _ in image_paths(directory / label))
+            if not counts[label]:
+                report["issues"].append({"type": "empty_class", "path": f"{split}/{label}"})
     return report
 
 
