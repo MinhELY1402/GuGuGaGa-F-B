@@ -14,12 +14,14 @@ GuGuGaGa là hệ thống đặt món trực tuyến dành cho các cửa hàng 
 
 Phạm vi gồm hai ứng dụng Flutter, Admin Web, Backend API và AI Service. Các luồng chính gồm xác thực theo vai trò, quản lý thực đơn và chi nhánh, đặt món, thanh toán COD hoặc chuyển khoản VietQR/Casso, giao hàng, nhận diện món qua ảnh và tư vấn thực đơn. Trợ lý giọng nói hai chiều và tích hợp cổng thẻ quốc tế nằm ngoài phạm vi đồ án. [Điều lệ dự án](Project-Charter.md)
 
-| Thành viên | Vai trò |
-|---|---|
-| Võ Nhật Huy | Project Lead / Scrum Master & QA Lead |
-| Trần Phan Minh Tiến | Technical Lead & System Architect |
-| Nguyễn Bảo Quang Minh | Frontend Engineer (Flutter, React) |
-| Nguyễn Gia Bảo | Backend & AI Engineer (Node.js, PyTorch) |
+## Đội ngũ
+
+| Thành viên | Vai trò chính thức | Trách nhiệm |
+|---|---|---|
+| Võ Nhật Huy | Project Lead / PM & QA Lead | Chịu trách nhiệm chung, phê duyệt PR, lập Test Matrix. |
+| Trần Phan Minh Tiến | Technical Lead & System Architect | Phụ trách kiến trúc hệ thống, Firestore Schema và CI/CD. |
+| Nguyễn Bảo Quang Minh | Frontend Engineer | Phụ trách hai ứng dụng di động Flutter và Web Admin. |
+| Nguyễn Gia Bảo | Backend & AI Engineer | Phụ trách Express API, VietQR, Casso và Flask AI. |
 
 ## Kiến trúc
 
