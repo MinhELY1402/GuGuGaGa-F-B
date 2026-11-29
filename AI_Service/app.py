@@ -1,13 +1,13 @@
 import os
 import io
 import torch
-import torch.nn as nn
 import torchvision.transforms as transforms
 from torchvision.models import mobilenet_v2, MobileNet_V2_Weights
 from PIL import Image
 from flask import Flask, request, jsonify
 
 from food_labels import CLASSES
+from model_pipeline import build_food_classifier
 
 app = Flask(__name__)
 
@@ -96,14 +96,7 @@ def init_models():
     if os.path.exists(model_path):
         try:
             print(f"[*] Found custom model weights at {model_path}. Loading custom model...")
-            model = mobilenet_v2()
-            num_features = model.classifier[1].in_features
-            # Must match the training architecture
-            model.classifier = nn.Sequential(
-                nn.Dropout(p=0.3),
-                nn.Linear(num_features, len(CLASSES)),
-            )
-            
+            model = build_food_classifier()
             state_dict = torch.load(model_path, map_location=device)
             model.load_state_dict(state_dict)
             model = model.to(device)

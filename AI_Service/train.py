@@ -8,6 +8,7 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms, models
 
 from food_labels import require_food_labels
+from model_pipeline import build_food_classifier
 
 
 class EarlyStopping:
@@ -69,15 +70,14 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
     
     dataset_sizes = {x: len(image_datasets[x]) for x in ['train', 'val']}
     class_names = image_datasets['train'].classes
-    num_classes = len(class_names)
     
-    print(f"[*] Number of classes: {num_classes}")
+    print(f"[*] Number of classes: {len(class_names)}")
     print(f"[*] Classes: {class_names}")
     print(f"[*] Dataset sizes: Train={dataset_sizes['train']}, Val={dataset_sizes['val']}")
 
     # Setup MobileNetV2 with Transfer Learning
     print("[*] Loading Pre-trained MobileNetV2...")
-    model = models.mobilenet_v2(weights=models.MobileNet_V2_Weights.DEFAULT)
+    model = build_food_classifier(weights=models.MobileNet_V2_Weights.DEFAULT)
     
     # Freeze early feature layers, unfreeze later ones for fine-tuning
     # MobileNetV2 has 19 feature blocks (0-18)
@@ -90,12 +90,6 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
             for param in child.parameters():
                 param.requires_grad = True
         
-    # Replace final classifier layer
-    num_features = model.classifier[1].in_features
-    model.classifier = nn.Sequential(
-        nn.Dropout(p=0.3),
-        nn.Linear(num_features, num_classes),
-    )
     model = model.to(device)
 
     best_acc = 0.0
