@@ -1,14 +1,21 @@
 import os
-import io
 import torch
 from torchvision.models import mobilenet_v2, MobileNet_V2_Weights
-from PIL import Image
+from PIL import Image, ImageOps
 from flask import Flask, request, jsonify
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from food_labels import CLASSES
-from model_pipeline import inference_transform, load_food_classifier
+from model_pipeline import DEFAULT_CHECKPOINT, inference_transform, load_food_classifier
 
 app = Flask(__name__)
+# Backend accepts 5 MiB files; leave room for the multipart envelope.
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def image_too_large(_error):
+    return jsonify({"success": False, "message": "Image request is too large"}), 413
 
 
 DISPLAY_NAMES = {
@@ -51,7 +58,7 @@ device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 custom_model = None
 fallback_model = None
 fallback_categories = None
-model_path = os.path.join("models", "food_classifier.pth")
+model_path = os.environ.get("AI_MODEL_PATH") or DEFAULT_CHECKPOINT
 
 def map_imagenet_to_menu(class_name):
     """
@@ -127,8 +134,12 @@ def predict():
         return jsonify({"success": False, "message": "No image file provided"}), 400
         
     try:
-        image_bytes = file.read()
-        image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        with Image.open(file.stream) as uploaded:
+            image = ImageOps.exif_transpose(uploaded).convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return jsonify({"success": False, "message": "Invalid or unsupported image"}), 400
+
+    try:
         tensor = preprocess(image).unsqueeze(0).to(device)
         
         # Scenario A: Use custom trained model

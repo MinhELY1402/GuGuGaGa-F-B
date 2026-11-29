@@ -23,15 +23,15 @@ from torchvision import datasets
 
 from food_labels import require_food_labels
 from report_io import write_json
-from model_pipeline import inference_transform, load_food_classifier
+from model_pipeline import DEFAULT_CHECKPOINT, inference_transform, load_food_classifier
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", required=True, type=Path)
     parser.add_argument("--split", default="test")
-    parser.add_argument("--weights", type=Path, default=Path("models/food_classifier.pth"))
-    parser.add_argument("--out", type=Path, default=Path("models/eval_report.json"))
+    parser.add_argument("--weights", type=Path, default=DEFAULT_CHECKPOINT)
+    parser.add_argument("--out", type=Path, default=DEFAULT_CHECKPOINT.with_name("eval_report.json"))
     parser.add_argument("--warmup", type=int, default=3, help="Unmeasured CPU passes (default: 3)")
     parser.add_argument("--strict", action="store_true", help="Exit with status 1 if an acceptance threshold fails")
     args = parser.parse_args(argv)
