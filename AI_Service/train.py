@@ -1,6 +1,7 @@
 import os
 import time
 import argparse
+from pathlib import Path
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -31,9 +32,10 @@ class EarlyStopping:
             if self.counter >= self.patience:
                 self.early_stop = True
 
-def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
+def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5, weights_path=DEFAULT_CHECKPOINT):
     # Setup directories
-    DEFAULT_CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
+    model_weights_path = Path(weights_path)
+    model_weights_path.parent.mkdir(parents=True, exist_ok=True)
     
     # Enable GPU if available
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -89,7 +91,6 @@ def train_model(data_dir, num_epochs=20, batch_size=16, lr=0.001, patience=5):
 
     best_acc = 0.0
     # Load existing model weights if exists to resume training
-    model_weights_path = DEFAULT_CHECKPOINT
     if os.path.exists(model_weights_path):
         print(f"[*] Found existing model weights at '{model_weights_path}'. Loading weights to resume training...")
         try:
@@ -176,11 +177,13 @@ if __name__ == "__main__":
     parser.add_argument("--lr", type=float, default=0.001, help="Learning rate")
     parser.add_argument("--patience", type=int, default=5, help="Early stopping patience")
     
+    parser.add_argument("--weights", type=Path, default=DEFAULT_CHECKPOINT, help="Checkpoint path to read and update")
     args = parser.parse_args()
     train_model(
         data_dir=args.data_dir,
         num_epochs=args.epochs,
         batch_size=args.batch_size,
         lr=args.lr,
-        patience=args.patience
+        patience=args.patience,
+        weights_path=args.weights
     )
